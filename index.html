@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>할 일 관리</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Gmarket+Sans:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #16213e;
+    --card: #1e1e35;
+    --card-hover: #252545;
+    --accent: #e94560;
+    --accent2: #f5a623;
+    --accent3: #4fc3f7;
+    --text: #e8e8f0;
+    --text-muted: #7a7a9a;
+    --border: rgba(255,255,255,0.06);
+    --high: #ff6b6b;
+    --mid: #ffd93d;
+    --low: #6bcb77;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  /* 라이트 모드 */
+  body.light {
+    --bg: #f4f4f8;
+    --surface: #ffffff;
+    --surface2: #eeeef4;
+    --card: #ffffff;
+    --card-hover: #f0f0f8;
+    --accent: #e94560;
+    --accent2: #f5a623;
+    --accent3: #0288d1;
+    --text: #1a1a2e;
+    --text-muted: #888899;
+    --border: rgba(0,0,0,0.08);
+    --high: #e53935;
+    --mid: #f9a825;
+    --low: #388e3c;
+    --shadow: 0 8px 32px rgba(0,0,0,0.1);
+  }
+
+  body, body *, .header, .modal, .tab, .todo-item, .stat-item, .form-input, .date-badge {
+    transition: background 0.3s, background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+
+  /* 테마 토글 버튼 */
+  .theme-toggle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    transition: all 0.25s;
+    box-shadow: var(--shadow);
+  }
+
+  .theme-toggle:active { transform: scale(0.9); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* 배경 효과 */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 20% 20%, rgba(233,69,96,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(79,195,247,0.06) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+    transition: background 0.3s;
+  }
+
+  body.light::before {
+    background: radial-gradient(ellipse at 20% 20%, rgba(233,69,96,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(2,136,209,0.04) 0%, transparent 50%);
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 0 100px;
+    min-height: 100vh;
+  }
+
+  /* 헤더 */
+  .header {
+    padding: 52px 20px 24px;
+    position: sticky;
+    top: 0;
+    background: linear-gradient(180deg, var(--bg) 70%, transparent);
+    z-index: 100;
+    transition: background 0.3s;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .header-title {
+    font-family: 'Gmarket Sans', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+  }
+
+  .header-title span {
+    display: block;
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .date-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .date-badge strong {
+    display: block;
+    font-family: 'Gmarket Sans', sans-serif;
+    font-size: 20px;
+    color: var(--accent3);
+    font-weight: 500;
+  }
+
+  /* 통계 바 */
+  .stats-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .stat-item {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Gmarket Sans', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+  }
+
+  .stat-item.total .stat-num { color: var(--accent3); }
+  .stat-item.done .stat-num { color: var(--low); }
+  .stat-item.remain .stat-num { color: var(--accent); }
+
+  /* 진행바 */
+  .progress-wrap {
+    margin-top: 10px;
+    height: 4px;
+    background: var(--card);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* 탭 */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 0 20px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    font-weight: 500;
+  }
+
+  /* 할 일 목록 */
+  .list-area {
+    padding: 0 20px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: 20px 0 10px;
+    font-weight: 500;
+  }
+
+  .todo-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: all 0.25s;
+    animation: slideIn 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .todo-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 3px 0 0 3px;
+  }
+
+  .todo-item.priority-high::before { background: var(--high); }
+  .todo-item.priority-mid::before { background: var(--mid); }
+  .todo-item.priority-low::before { background: var(--low); }
+
+  .todo-item:active { transform: scale(0.98); }
+
+  .todo-item.done {
+    opacity: 0.45;
+  }
+
+  .todo-item.done .todo-text {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 체크박스 */
+  .check-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    margin-top: 1px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .todo-item.done .check-btn {
+    background: var(--low);
+    border-color: var(--low);
+  }
+
+  .check-btn svg { opacity: 0; transition: opacity 0.2s; }
+  .todo-item.done .check-btn svg { opacity: 1; }
+
+  .todo-content { flex: 1; min-width: 0; }
+
+  .todo-text {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    margin-bottom: 6px;
+    transition: all 0.2s;
+    word-break: break-word;
+  }
+
+  .todo-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .priority-tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .priority-tag.high { background: rgba(255,107,107,0.15); color: var(--high); }
+  .priority-tag.mid { background: rgba(255,217,61,0.15); color: var(--mid); }
+  .priority-tag.low { background: rgba(107,203,119,0.15); color: var(--low); }
+
+  .due-date {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .due-date.overdue { color: var(--high); }
+  .due-date.today { color: var(--accent2); }
+
+  .delete-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    margin-top: -2px;
+  }
+
+  .delete-btn:active { background: rgba(233,69,96,0.2); color: var(--accent); }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-state .emoji { font-size: 48px; margin-bottom: 16px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  /* 추가 버튼 (FAB) */
+  .fab {
+    position: fixed;
+    bottom: 28px;
+    right: 50%;
+    transform: translateX(50%);
+    max-width: 440px;
+    width: calc(100% - 40px);
+    background: linear-gradient(135deg, var(--accent), #c0392b);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    padding: 16px;
+    font-size: 15px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(233,69,96,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    z-index: 200;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .fab:active { transform: translateX(50%) scale(0.97); }
+
+  /* 모달 */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 300;
+    display: flex;
+    align-items: flex-end;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    border: 1px solid var(--border);
+    border-bottom: none;
+  }
+
+  .modal-overlay.open .modal {
+    transform: translateY(0);
+  }
+
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .modal-title {
+    font-family: 'Gmarket Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .form-input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: 'Noto Sans KR', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-input:focus {
+    border-color: var(--accent);
+  }
+
+  .form-input::placeholder { color: var(--text-muted); }
+
+  input[type="date"].form-input {
+    color-scheme: dark;
+  }
+
+  /* 우선순위 선택 */
+  .priority-select {
+    display: flex;
+    gap: 8px;
+  }
+
+  .priority-btn {
+    flex: 1;
+    padding: 12px 8px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .priority-btn.active-high {
+    border-color: var(--high);
+    background: rgba(255,107,107,0.15);
+    color: var(--high);
+  }
+
+  .priority-btn.active-mid {
+    border-color: var(--mid);
+    background: rgba(255,217,61,0.15);
+    color: var(--mid);
+  }
+
+  .priority-btn.active-low {
+    border-color: var(--low);
+    background: rgba(107,203,119,0.15);
+    color: var(--low);
+  }
+
+  .submit-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #c0392b);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    padding: 16px;
+    font-size: 15px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.2s;
+  }
+
+  .submit-btn:active { opacity: 0.85; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="header-title">
+        <span>MY TASKS</span>
+        할 일 관리
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:8px;">
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="라이트/다크 모드 전환">🌙</button>
+        <div class="date-badge" id="dateBadge"></div>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-item total">
+        <div class="stat-num" id="totalCount">0</div>
+        <div class="stat-label">전체</div>
+      </div>
+      <div class="stat-item done">
+        <div class="stat-num" id="doneCount">0</div>
+        <div class="stat-label">완료</div>
+      </div>
+      <div class="stat-item remain">
+        <div class="stat-num" id="remainCount">0</div>
+        <div class="stat-label">남은 일</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('all')">전체</button>
+    <button class="tab" onclick="setTab('remain')">미완료</button>
+    <button class="tab" onclick="setTab('done')">완료</button>
+    <button class="tab" onclick="setTab('high')">🔴 높음</button>
+    <button class="tab" onclick="setTab('mid')">🟡 보통</button>
+    <button class="tab" onclick="setTab('low')">🟢 낮음</button>
+  </div>
+
+  <!-- 목록 -->
+  <div class="list-area" id="listArea"></div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openModal()">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+  </svg>
+  할 일 추가
+</button>
+
+<!-- 모달 -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">새 할 일 추가</div>
+
+    <div class="form-group">
+      <label class="form-label">할 일</label>
+      <input class="form-input" id="todoText" type="text" placeholder="무엇을 해야 하나요?" maxlength="100">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">우선순위</label>
+      <div class="priority-select">
+        <button class="priority-btn active-high" id="btn-high" onclick="setPriority('high')">🔴 높음</button>
+        <button class="priority-btn" id="btn-mid" onclick="setPriority('mid')">🟡 보통</button>
+        <button class="priority-btn" id="btn-low" onclick="setPriority('low')">🟢 낮음</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">마감일 (선택)</label>
+      <input class="form-input" id="dueDate" type="date">
+    </div>
+
+    <button class="submit-btn" onclick="addTodo()">추가하기</button>
+  </div>
+</div>
+
+<script>
+  // 상태
+  let todos = JSON.parse(localStorage.getItem('todos') || '[]');
+  let currentTab = 'all';
+  let currentPriority = 'high';
+
+  // 테마
+  let isLight = localStorage.getItem('theme') === 'light';
+  function applyTheme() {
+    document.body.classList.toggle('light', isLight);
+    document.getElementById('themeToggle').textContent = isLight ? '🌙' : '☀️';
+    document.querySelector('meta[name="theme-color"]').content = isLight ? '#f4f4f8' : '#1a1a2e';
+  }
+  function toggleTheme() {
+    isLight = !isLight;
+    localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    applyTheme();
+  }
+  applyTheme();
+
+  // 날짜 표시
+  function initDate() {
+    const now = new Date();
+    const days = ['일','월','화','수','목','금','토'];
+    const month = now.getMonth() + 1;
+    const date = now.getDate();
+    const day = days[now.getDay()];
+    document.getElementById('dateBadge').innerHTML =
+      `${now.getFullYear()}년<strong>${month}월 ${date}일</strong>${day}요일`;
+  }
+
+  // 저장
+  function save() {
+    localStorage.setItem('todos', JSON.stringify(todos));
+  }
+
+  // 탭 전환
+  function setTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      const tabs = ['all','remain','done','high','mid','low'];
+      t.classList.toggle('active', tabs[i] === tab);
+    });
+    render();
+  }
+
+  // 우선순위 선택
+  function setPriority(p) {
+    currentPriority = p;
+    ['high','mid','low'].forEach(x => {
+      const btn = document.getElementById('btn-' + x);
+      btn.className = 'priority-btn' + (x === p ? ' active-' + x : '');
+    });
+  }
+
+  // 날짜 포맷
+  function formatDate(str) {
+    if (!str) return null;
+    const [y, m, d] = str.split('-');
+    return `${m}/${d}`;
+  }
+
+  function getDueMeta(str) {
+    if (!str) return null;
+    const today = new Date(); today.setHours(0,0,0,0);
+    const due = new Date(str); due.setHours(0,0,0,0);
+    const diff = Math.round((due - today) / 86400000);
+    if (diff < 0) return { text: `D+${Math.abs(diff)} 초과`, cls: 'overdue' };
+    if (diff === 0) return { text: '오늘 마감!', cls: 'today' };
+    if (diff === 1) return { text: '내일 마감', cls: '' };
+    return { text: `D-${diff} (${formatDate(str)})`, cls: '' };
+  }
+
+  // 렌더
+  function render() {
+    const area = document.getElementById('listArea');
+
+    let filtered = todos;
+    if (currentTab === 'remain') filtered = todos.filter(t => !t.done);
+    else if (currentTab === 'done') filtered = todos.filter(t => t.done);
+    else if (['high','mid','low'].includes(currentTab)) filtered = todos.filter(t => t.priority === currentTab);
+
+    // 정렬: 미완료 먼저, 우선순위 높음 > 보통 > 낮음, 마감일 빠른 순
+    const pOrder = { high: 0, mid: 1, low: 2 };
+    filtered.sort((a, b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      if (pOrder[a.priority] !== pOrder[b.priority]) return pOrder[a.priority] - pOrder[b.priority];
+      if (a.due && b.due) return a.due.localeCompare(b.due);
+      if (a.due) return -1;
+      if (b.due) return 1;
+      return b.id - a.id;
+    });
+
+    // 통계
+    const total = todos.length;
+    const done = todos.filter(t => t.done).length;
+    const remain = total - done;
+    document.getElementById('totalCount').textContent = total;
+    document.getElementById('doneCount').textContent = done;
+    document.getElementById('remainCount').textContent = remain;
+    document.getElementById('progressBar').style.width = total ? (done / total * 100) + '%' : '0%';
+
+    if (filtered.length === 0) {
+      area.innerHTML = `<div class="empty-state"><div class="emoji">✅</div><p>여기엔 할 일이 없어요.<br>새 할 일을 추가해보세요!</p></div>`;
+      return;
+    }
+
+    const pLabel = { high: '높음', mid: '보통', low: '낮음' };
+
+    area.innerHTML = filtered.map(todo => {
+      const due = getDueMeta(todo.due);
+      return `
+        <div class="todo-item priority-${todo.priority} ${todo.done ? 'done' : ''}" id="item-${todo.id}">
+          <button class="check-btn" onclick="toggleDone(${todo.id})">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </button>
+          <div class="todo-content">
+            <div class="todo-text">${escHtml(todo.text)}</div>
+            <div class="todo-meta">
+              <span class="priority-tag ${todo.priority}">${pLabel[todo.priority]}</span>
+              ${due ? `<span class="due-date ${due.cls}">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                ${due.text}
+              </span>` : ''}
+            </div>
+          </div>
+          <button class="delete-btn" onclick="deleteTodo(${todo.id})">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>`;
+    }).join('');
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // 추가
+  function addTodo() {
+    const text = document.getElementById('todoText').value.trim();
+    if (!text) { document.getElementById('todoText').focus(); return; }
+    const due = document.getElementById('dueDate').value;
+    todos.push({ id: Date.now(), text, priority: currentPriority, due: due || null, done: false });
+    save(); render(); closeModal();
+    document.getElementById('todoText').value = '';
+    document.getElementById('dueDate').value = '';
+    setPriority('high');
+  }
+
+  // 완료 토글
+  function toggleDone(id) {
+    const todo = todos.find(t => t.id === id);
+    if (todo) { todo.done = !todo.done; save(); render(); }
+  }
+
+  // 삭제
+  function deleteTodo(id) {
+    if (!confirm('삭제할까요?')) return;
+    todos = todos.filter(t => t.id !== id);
+    save(); render();
+  }
+
+  // 모달
+  function openModal() {
+    document.getElementById('modalOverlay').classList.add('open');
+    setTimeout(() => document.getElementById('todoText').focus(), 400);
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  function closeModalOutside(e) {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  }
+
+  // 엔터키
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && document.getElementById('modalOverlay').classList.contains('open')) addTodo();
+    if (e.key === 'Escape') closeModal();
+  });
+
+  initDate();
+  render();
+
+  // 서비스워커 등록 (PWA)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(() => console.log('SW 등록 완료'))
+        .catch(e => console.log('SW 등록 실패', e));
+    });
+  }
+</script>
+</body>
+</html>
